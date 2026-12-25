@@ -1,0 +1,6 @@
+{
+  "name": "Namaz Time",
+  "description": "Automatic location-based prayer timetable with live digital clock, Hanafi and Shafai timings, Jamaat editor, Qibla compass, and Azan alerts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,52 @@
+<resources>
+    <string name="app_name">Namaz Time</string>
+    <string name="location_detecting">DETECTING LOCATION…</string>
+    <string name="location_permission_needed">TAP TO ENABLE GPS LOCATION</string>
+    <string name="location_unavailable">LOCATION UNAVAILABLE — TAP TO SEARCH</string>
+    <string name="default_masjid_name">LOCAL MASJID</string>
+
+    <string name="prayer_fajr">Fajr</string>
+    <string name="prayer_zohar">Zohar</string>
+    <string name="prayer_asr">Asr</string>
+    <string name="prayer_maghrib">Maghrib</string>
+    <string name="prayer_isha">Isha</string>
+    <string name="prayer_juma">Juma</string>
+
+    <string name="label_start">Start</string>
+    <string name="label_jamaat">Jamaat</string>
+    <string name="label_qaza_sunrise">Qaza/Sunrise</string>
+    <string name="label_ishraaq">Ishraaq</string>
+    <string name="label_chaasht">Chaasht</string>
+    <string name="label_zawaal">Zawaal</string>
+    <string name="label_qaza_hanafi">Qaza (Hanafi)</string>
+    <string name="label_qaza_shafai">Qaza (Shafai)</string>
+    <string name="label_start_hanafi">Start (Hanafi)</string>
+    <string name="label_start_shafai">Start (Shafai)</string>
+    <string name="label_qaza">Qaza</string>
+    <string name="label_sunset">Sunset</string>
+    <string name="label_iftaar">Iftaar</string>
+    <string name="label_tahajjud">Tahajjud</string>
+    <string name="label_sahoor_end">Sahoor End</string>
+    <string name="label_khutba">Khutba</string>
+    <string name="label_khutba_1">Khutba 1</string>
+    <string name="label_khutba_2">Khutba 2</string>
+    <string name="label_khutba_3">Khutba 3</string>
+    <string name="label_khutba_4">Khutba 4</string>
+
+    <string name="cd_refresh_location">Refresh GPS location</string>
+    <string name="cd_settings">Open settings</string>
+    <string name="cd_qibla">Open Qibla compass</string>
+    <string name="cd_azan_alerts">Toggle Azan alerts</string>
+    <string name="cd_location_pin">Location pin</string>
+    <string name="cd_masjid_icon">Masjid</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_search">Search city</string>
+    <string name="cd_gps">Use current GPS location</string>
+
+    <string name="notif_channel_name">Azan &amp; Prayer Alerts</string>
+    <string name="notif_channel_desc">Notifications for daily Namaz and Azan times</string>
+
+    <string name="live_wallpaper_label">Namaz Time Live Wallpaper</string>
+    <string name="live_wallpaper_desc">Live 7-segment clock and automatic daily Namaz timetable with active prayer highlight.</string>
+    <string name="cd_set_wallpaper">Set as live wallpaper</string>
+</resources>
