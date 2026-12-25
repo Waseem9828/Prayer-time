@@ -12,6 +12,7 @@ import com.example.model.AlertSettings
 import com.example.model.AsrSchool
 import com.example.model.CalculationMethod
 import com.example.model.CitySearchResult
+import com.example.model.DndSettings
 import com.example.model.JamaatTimes
 import com.example.model.LocationInfo
 import com.example.model.LocationStatus
@@ -20,6 +21,7 @@ import com.example.model.PrayerId
 import com.example.model.PrayerTimetable
 import com.example.model.UserPreferences
 import com.example.notifications.AzanScheduler
+import com.example.widget.NamazHomeWidgetProvider
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -150,9 +152,11 @@ class NamazViewModel(application: Application) : AndroidViewModel(application) {
                         getApplication(),
                         timetable,
                         prefs.alerts,
+                        prefs.dnd,
                         prefs.primaryAsrSchool == AsrSchool.HANAFI,
                         loc.displayName
                     )
+                    NamazHomeWidgetProvider.updateAllWidgets(getApplication())
                 }
             }
         }
@@ -179,9 +183,11 @@ class NamazViewModel(application: Application) : AndroidViewModel(application) {
                         getApplication(),
                         remote,
                         state.preferences.alerts,
+                        state.preferences.dnd,
                         state.preferences.primaryAsrSchool == AsrSchool.HANAFI,
                         location.displayName
                     )
+                    NamazHomeWidgetProvider.updateAllWidgets(getApplication())
                     state.copy(
                         timetable = remote,
                         activeInfo = active,
@@ -337,5 +343,13 @@ class NamazViewModel(application: Application) : AndroidViewModel(application) {
 
     fun saveAlerts(alerts: AlertSettings) {
         viewModelScope.launch { prefsRepo.saveAlerts(alerts) }
+    }
+
+    fun saveDnd(dnd: DndSettings) {
+        viewModelScope.launch { prefsRepo.saveDnd(dnd) }
+    }
+
+    fun saveShowRamadanBanner(show: Boolean) {
+        viewModelScope.launch { prefsRepo.saveShowRamadanBanner(show) }
     }
 }

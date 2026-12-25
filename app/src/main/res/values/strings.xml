@@ -49,4 +49,8 @@
     <string name="live_wallpaper_label">Namaz Time Live Wallpaper</string>
     <string name="live_wallpaper_desc">Live 7-segment clock and automatic daily Namaz timetable with active prayer highlight.</string>
     <string name="cd_set_wallpaper">Set as live wallpaper</string>
+    <string name="widget_description">Shows next Namaz time and all 5 daily prayers with active prayer highlight.</string>
+    <string name="cd_monthly_calendar">Open monthly prayer calendar</string>
+    <string name="cd_ramadan_duas">Open Ramadan Sehri and Iftaar countdown</string>
+    <string name="cd_share_calendar">Share monthly timetable</string>
 </resources>

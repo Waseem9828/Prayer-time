@@ -135,6 +135,24 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onTogglePrayerAlert = viewModel::togglePrayerAlert,
+                    onSaveAlerts = viewModel::saveAlerts,
+                    onSaveDnd = viewModel::saveDnd,
+                    onToggleRamadanBanner = viewModel::saveShowRamadanBanner,
+                    onRequestNotificationPermission = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            val hasNotif = ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.POST_NOTIFICATIONS
+                            ) == PackageManager.PERMISSION_GRANTED
+                            if (hasNotif) {
+                                viewModel.toggleMasterAlerts(true)
+                            } else {
+                                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        } else {
+                            viewModel.toggleMasterAlerts(true)
+                        }
+                    },
                     onToggle24Hour = viewModel::save24HourFormat,
                     onToggleDarkMode = viewModel::saveDarkMode,
                     onToggleHideSystemClock = viewModel::saveHideSystemClock,

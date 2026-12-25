@@ -131,8 +131,32 @@ data class MinuteAdjustments(
     val hijriDays: Int = 0
 )
 
+enum class AzanSoundMode(val displayName: String) {
+    SOFT_CHIME("Soft Melodic Chime"),
+    FAJR_CHIME("Gentle Dawn Chime"),
+    SYSTEM_DEFAULT("System Notification"),
+    CUSTOM_AUDIO("Custom Azan MP3 / Audio"),
+    VIBRATE_ONLY("Vibrate Only")
+}
+
 data class AlertSettings(
     val enabled: Boolean = false,
+    val fajr: Boolean = true,
+    val zohar: Boolean = true,
+    val asr: Boolean = true,
+    val maghrib: Boolean = true,
+    val isha: Boolean = true,
+    val juma: Boolean = true,
+    val soundMode: AzanSoundMode = AzanSoundMode.SOFT_CHIME,
+    val customAudioUri: String = "",
+    val customFajrAudioUri: String = "",
+    val useSeparateFajrSound: Boolean = true
+)
+
+data class DndSettings(
+    val enabled: Boolean = false,
+    val durationMinutes: Int = 15,
+    val delayAfterStartMinutes: Int = 0,
     val fajr: Boolean = true,
     val zohar: Boolean = true,
     val asr: Boolean = true,
@@ -151,9 +175,11 @@ data class UserPreferences(
     val hideSystemClock: Boolean = true,
     val keepScreenOn: Boolean = false,
     val wallpaperTopOffsetDp: Int = 28,
+    val showRamadanBanner: Boolean = false,
     val jamaatTimes: JamaatTimes = JamaatTimes(),
     val adjustments: MinuteAdjustments = MinuteAdjustments(),
-    val alerts: AlertSettings = AlertSettings()
+    val alerts: AlertSettings = AlertSettings(),
+    val dnd: DndSettings = DndSettings()
 )
 
 data class ActivePrayerInfo(

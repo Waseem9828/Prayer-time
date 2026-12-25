@@ -9,7 +9,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.model.AlertSettings
 import com.example.model.AsrSchool
+import com.example.model.AzanSoundMode
 import com.example.model.CalculationMethod
+import com.example.model.DndSettings
 import com.example.model.JamaatTimes
 import com.example.model.LocationInfo
 import com.example.model.MinuteAdjustments
@@ -36,6 +38,7 @@ class PreferencesRepository(private val context: Context) {
         val HIDE_SYSTEM_CLOCK = booleanPreferencesKey("hide_system_clock")
         val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val WALLPAPER_TOP_OFFSET = intPreferencesKey("wallpaper_top_offset_dp")
+        val SHOW_RAMADAN = booleanPreferencesKey("show_ramadan_banner")
 
         val JAM_FAJR = stringPreferencesKey("jam_fajr")
         val JAM_ZOHAR = stringPreferencesKey("jam_zohar")
@@ -63,6 +66,21 @@ class PreferencesRepository(private val context: Context) {
         val ALERT_MAGHRIB = booleanPreferencesKey("alert_maghrib")
         val ALERT_ISHA = booleanPreferencesKey("alert_isha")
         val ALERT_JUMA = booleanPreferencesKey("alert_juma")
+        val ALERT_SOUND_MODE = stringPreferencesKey("alert_sound_mode")
+        val ALERT_CUSTOM_URI = stringPreferencesKey("alert_custom_uri")
+        val ALERT_CUSTOM_FAJR_URI = stringPreferencesKey("alert_custom_fajr_uri")
+        val ALERT_SEPARATE_FAJR = booleanPreferencesKey("alert_separate_fajr")
+
+        val DND_ENABLED = booleanPreferencesKey("dnd_enabled")
+        val DND_DURATION = intPreferencesKey("dnd_duration_min")
+        val DND_DELAY = intPreferencesKey("dnd_delay_min")
+        val DND_FAJR = booleanPreferencesKey("dnd_fajr")
+        val DND_ZOHAR = booleanPreferencesKey("dnd_zohar")
+        val DND_ASR = booleanPreferencesKey("dnd_asr")
+        val DND_MAGHRIB = booleanPreferencesKey("dnd_maghrib")
+        val DND_ISHA = booleanPreferencesKey("dnd_isha")
+        val DND_JUMA = booleanPreferencesKey("dnd_juma")
+        val DND_PREV_FILTER = intPreferencesKey("dnd_prev_filter")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.namazDataStore.data.map { p ->
@@ -83,6 +101,10 @@ class PreferencesRepository(private val context: Context) {
             AsrSchool.valueOf(p[Keys.ASR_SCHOOL] ?: AsrSchool.HANAFI.name)
         }.getOrDefault(AsrSchool.HANAFI)
 
+        val soundMode = runCatching {
+            AzanSoundMode.valueOf(p[Keys.ALERT_SOUND_MODE] ?: AzanSoundMode.SOFT_CHIME.name)
+        }.getOrDefault(AzanSoundMode.SOFT_CHIME)
+
         UserPreferences(
             location = location,
             masjidName = p[Keys.MASJID_NAME] ?: "LOCAL MASJID",
@@ -93,6 +115,7 @@ class PreferencesRepository(private val context: Context) {
             hideSystemClock = p[Keys.HIDE_SYSTEM_CLOCK] ?: true,
             keepScreenOn = p[Keys.KEEP_SCREEN_ON] ?: false,
             wallpaperTopOffsetDp = p[Keys.WALLPAPER_TOP_OFFSET] ?: 28,
+            showRamadanBanner = p[Keys.SHOW_RAMADAN] ?: false,
             jamaatTimes = JamaatTimes(
                 fajr = p[Keys.JAM_FAJR] ?: "",
                 zohar = p[Keys.JAM_ZOHAR] ?: "",
@@ -121,7 +144,22 @@ class PreferencesRepository(private val context: Context) {
                 asr = p[Keys.ALERT_ASR] ?: true,
                 maghrib = p[Keys.ALERT_MAGHRIB] ?: true,
                 isha = p[Keys.ALERT_ISHA] ?: true,
-                juma = p[Keys.ALERT_JUMA] ?: true
+                juma = p[Keys.ALERT_JUMA] ?: true,
+                soundMode = soundMode,
+                customAudioUri = p[Keys.ALERT_CUSTOM_URI] ?: "",
+                customFajrAudioUri = p[Keys.ALERT_CUSTOM_FAJR_URI] ?: "",
+                useSeparateFajrSound = p[Keys.ALERT_SEPARATE_FAJR] ?: true
+            ),
+            dnd = DndSettings(
+                enabled = p[Keys.DND_ENABLED] ?: false,
+                durationMinutes = p[Keys.DND_DURATION] ?: 15,
+                delayAfterStartMinutes = p[Keys.DND_DELAY] ?: 0,
+                fajr = p[Keys.DND_FAJR] ?: true,
+                zohar = p[Keys.DND_ZOHAR] ?: true,
+                asr = p[Keys.DND_ASR] ?: true,
+                maghrib = p[Keys.DND_MAGHRIB] ?: true,
+                isha = p[Keys.DND_ISHA] ?: true,
+                juma = p[Keys.DND_JUMA] ?: true
             )
         )
     }
@@ -171,6 +209,10 @@ class PreferencesRepository(private val context: Context) {
         context.namazDataStore.edit { p -> p[Keys.WALLPAPER_TOP_OFFSET] = dpValue.coerceIn(0, 120) }
     }
 
+    suspend fun saveShowRamadanBanner(show: Boolean) {
+        context.namazDataStore.edit { p -> p[Keys.SHOW_RAMADAN] = show }
+    }
+
     suspend fun saveJamaatTimes(jamaat: JamaatTimes) {
         context.namazDataStore.edit { p ->
             p[Keys.JAM_FAJR] = jamaat.fajr
@@ -207,6 +249,30 @@ class PreferencesRepository(private val context: Context) {
             p[Keys.ALERT_MAGHRIB] = alerts.maghrib
             p[Keys.ALERT_ISHA] = alerts.isha
             p[Keys.ALERT_JUMA] = alerts.juma
+            p[Keys.ALERT_SOUND_MODE] = alerts.soundMode.name
+            p[Keys.ALERT_CUSTOM_URI] = alerts.customAudioUri
+            p[Keys.ALERT_CUSTOM_FAJR_URI] = alerts.customFajrAudioUri
+            p[Keys.ALERT_SEPARATE_FAJR] = alerts.useSeparateFajrSound
         }
     }
+
+    suspend fun saveDnd(dnd: DndSettings) {
+        context.namazDataStore.edit { p ->
+            p[Keys.DND_ENABLED] = dnd.enabled
+            p[Keys.DND_DURATION] = dnd.durationMinutes.coerceIn(5, 90)
+            p[Keys.DND_DELAY] = dnd.delayAfterStartMinutes.coerceIn(0, 60)
+            p[Keys.DND_FAJR] = dnd.fajr
+            p[Keys.DND_ZOHAR] = dnd.zohar
+            p[Keys.DND_ASR] = dnd.asr
+            p[Keys.DND_MAGHRIB] = dnd.maghrib
+            p[Keys.DND_ISHA] = dnd.isha
+            p[Keys.DND_JUMA] = dnd.juma
+        }
+    }
+
+    suspend fun savePreviousDndFilter(filter: Int) {
+        context.namazDataStore.edit { p -> p[Keys.DND_PREV_FILTER] = filter }
+    }
+
+    suspend fun getPreviousDndFilter(): Int? = context.namazDataStore.data.first()[Keys.DND_PREV_FILTER]
 }

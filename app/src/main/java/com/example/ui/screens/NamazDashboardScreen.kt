@@ -23,10 +23,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Refresh
@@ -62,19 +64,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.PrayerCalculator
+import com.example.model.AlertSettings
 import com.example.model.AsrSchool
 import com.example.model.CalculationMethod
 import com.example.model.CitySearchResult
+import com.example.model.DndSettings
 import com.example.model.JamaatTimes
 import com.example.model.LocationStatus
 import com.example.model.MinuteAdjustments
 import com.example.model.PrayerId
 import com.example.model.PrayerTimetable
+import com.example.ui.components.AzanAndDndSheet
 import com.example.ui.components.LocationPickerSheet
+import com.example.ui.components.MonthlyCalendarSheet
 import com.example.ui.components.PrayerCard
 import com.example.ui.components.PrayerEditorSheet
 import com.example.ui.components.PrayerRowItem
 import com.example.ui.components.QiblaCompassSheet
+import com.example.ui.components.RamadanDuasSheet
 import com.example.ui.components.SettingsSheet
 import com.example.ui.components.SevenSegmentClock
 import com.example.ui.theme.JakartaFontFamily
@@ -100,6 +107,10 @@ fun NamazDashboardScreen(
     onSaveAdjustments: (MinuteAdjustments) -> Unit,
     onToggleMasterAlerts: (Boolean) -> Unit,
     onTogglePrayerAlert: (PrayerId, Boolean) -> Unit,
+    onSaveAlerts: (AlertSettings) -> Unit,
+    onSaveDnd: (DndSettings) -> Unit,
+    onToggleRamadanBanner: (Boolean) -> Unit,
+    onRequestNotificationPermission: () -> Unit,
     onToggle24Hour: (Boolean) -> Unit,
     onToggleDarkMode: (Boolean) -> Unit,
     onToggleHideSystemClock: (Boolean) -> Unit,
@@ -114,6 +125,9 @@ fun NamazDashboardScreen(
     var showLocationSheet by remember { mutableStateOf(false) }
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showQiblaSheet by remember { mutableStateOf(false) }
+    var showCalendarSheet by remember { mutableStateOf(false) }
+    var showRamadanSheet by remember { mutableStateOf(false) }
+    var showAzanDndSheet by remember { mutableStateOf(false) }
     var editingPrayer by remember { mutableStateOf<PrayerId?>(null) }
 
     LaunchedEffect(uiState.statusMessage) {
@@ -345,6 +359,67 @@ fun NamazDashboardScreen(
                     }
                 }
 
+                val isRamadanMonth = hijriDate.contains("Ramadan", ignoreCase = true)
+                if (table != null && (prefs.showRamadanBanner || isRamadanMonth)) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    val nowSec = now.get(Calendar.HOUR_OF_DAY) * 3600L +
+                        now.get(Calendar.MINUTE) * 60L +
+                        now.get(Calendar.SECOND)
+                    val sahoorSec = table.sahoorEnd * 60L
+                    val iftaarSec = table.maghribStart * 60L
+                    val targetLabel = when {
+                        nowSec < sahoorSec -> "Sahoor Ends"
+                        nowSec < iftaarSec -> "Iftaar"
+                        else -> "Next Sahoor"
+                    }
+                    val targetLeft = when {
+                        nowSec < sahoorSec -> sahoorSec - nowSec
+                        nowSec < iftaarSec -> iftaarSec - nowSec
+                        else -> (86400L - nowSec) + sahoorSec
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = palette.activeCard.copy(alpha = 0.14f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showRamadanSheet = true }
+                            .testTag("ramadan_banner")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Default.NightsStay,
+                                    contentDescription = null,
+                                    tint = palette.activeCard,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Sahoor ${PrayerCalculator.formatMinutes(table.sahoorEnd, use24)} • Iftaar ${PrayerCalculator.formatMinutes(table.maghribStart, use24)}",
+                                    fontFamily = JakartaFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 11.5.sp,
+                                    color = palette.inkPrimary
+                                )
+                            }
+                            Text(
+                                text = "$targetLabel: ${PrayerCalculator.formatCountdown(targetLeft)}",
+                                fontFamily = JakartaFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.sp,
+                                color = palette.activeCard,
+                                style = TextStyle(fontFeatureSettings = "tnum")
+                            )
+                        }
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // 2x3 Prayer Grid
@@ -497,18 +572,22 @@ fun NamazDashboardScreen(
 
                 // Compact Bottom Utility & Next-Prayer Countdown Bar
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(10.dp),
                     color = palette.barBackground,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
                             val nextText = if (active != null) {
                                 "Next: ${active.nextPrayer.title} at ${
                                     PrayerCalculator.formatMinutes(active.nextPrayerTimeMinutes, use24)
@@ -523,41 +602,49 @@ fun NamazDashboardScreen(
                                 fontSize = 12.5.sp,
                                 color = palette.inkPrimary,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
                             Text(
                                 text = if (active != null) {
                                     "In ${PrayerCalculator.formatCountdown(active.secondsUntilNext)}"
                                 } else {
-                                    "Tap any card to set Jamaat"
+                                    "Tap card for Jamaat"
                                 },
                                 fontFamily = JakartaFontFamily,
-                                fontSize = 11.sp,
-                                color = palette.inkSecondary,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp,
+                                color = palette.activeCard,
                                 style = TextStyle(fontFeatureSettings = "tnum")
                             )
                         }
 
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             IconButton(
-                                onClick = onSetLiveWallpaper,
-                                modifier = Modifier.testTag("set_wallpaper_button")
+                                onClick = { showCalendarSheet = true },
+                                enabled = prefs.location != null,
+                                modifier = Modifier.testTag("calendar_button")
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Wallpaper,
-                                    contentDescription = stringResource(R.string.cd_set_wallpaper),
-                                    tint = palette.activeCard,
+                                    imageVector = Icons.Default.CalendarMonth,
+                                    contentDescription = stringResource(R.string.cd_monthly_calendar),
+                                    tint = if (prefs.location != null) palette.inkPrimary else palette.inkSecondary.copy(alpha = 0.4f),
                                     modifier = Modifier.size(21.dp)
                                 )
                             }
                             IconButton(
-                                onClick = onRequestLocationPermission,
-                                modifier = Modifier.testTag("refresh_gps_button")
+                                onClick = { showRamadanSheet = true },
+                                enabled = table != null,
+                                modifier = Modifier.testTag("ramadan_button")
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Refresh,
-                                    contentDescription = stringResource(R.string.cd_refresh_location),
-                                    tint = palette.inkPrimary,
+                                    imageVector = Icons.Default.NightsStay,
+                                    contentDescription = stringResource(R.string.cd_ramadan_duas),
+                                    tint = if (table != null) palette.inkPrimary else palette.inkSecondary.copy(alpha = 0.4f),
                                     modifier = Modifier.size(21.dp)
                                 )
                             }
@@ -574,17 +661,28 @@ fun NamazDashboardScreen(
                                 )
                             }
                             IconButton(
-                                onClick = { onToggleMasterAlerts(!prefs.alerts.enabled) },
+                                onClick = onSetLiveWallpaper,
+                                modifier = Modifier.testTag("set_wallpaper_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Wallpaper,
+                                    contentDescription = stringResource(R.string.cd_set_wallpaper),
+                                    tint = palette.activeCard,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = { showAzanDndSheet = true },
                                 modifier = Modifier.testTag("alerts_toggle_button")
                             ) {
                                 Icon(
-                                    imageVector = if (prefs.alerts.enabled) {
+                                    imageVector = if (prefs.alerts.enabled || prefs.dnd.enabled) {
                                         Icons.Default.NotificationsActive
                                     } else {
                                         Icons.Default.NotificationsOff
                                     },
                                     contentDescription = stringResource(R.string.cd_azan_alerts),
-                                    tint = if (prefs.alerts.enabled) palette.activeCard else palette.inkSecondary,
+                                    tint = if (prefs.alerts.enabled || prefs.dnd.enabled) palette.activeCard else palette.inkSecondary,
                                     modifier = Modifier.size(21.dp)
                                 )
                             }
@@ -658,6 +756,36 @@ fun NamazDashboardScreen(
             qiblaDegrees = table.qiblaDegrees,
             locationLabel = prefs.location?.displayName ?: "",
             onDismiss = { showQiblaSheet = false }
+        )
+    }
+
+    if (showCalendarSheet && prefs.location != null) {
+        MonthlyCalendarSheet(
+            location = prefs.location,
+            preferences = prefs,
+            onDismiss = { showCalendarSheet = false }
+        )
+    }
+
+    if (showRamadanSheet && table != null) {
+        RamadanDuasSheet(
+            now = now,
+            timetable = table,
+            use24Hour = use24,
+            showBannerOnHome = prefs.showRamadanBanner,
+            onToggleBanner = onToggleRamadanBanner,
+            onDismiss = { showRamadanSheet = false }
+        )
+    }
+
+    if (showAzanDndSheet) {
+        AzanAndDndSheet(
+            alerts = prefs.alerts,
+            dnd = prefs.dnd,
+            onSaveAlerts = onSaveAlerts,
+            onSaveDnd = onSaveDnd,
+            onRequestNotificationPermission = onRequestNotificationPermission,
+            onDismiss = { showAzanDndSheet = false }
         )
     }
 }
