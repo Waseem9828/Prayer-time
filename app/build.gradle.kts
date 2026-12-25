@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.namaztime.kxrqzp"
     minSdk = 24
     targetSdk = 37
-    versionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 2
-    versionName = (project.findProperty("versionName") as? String) ?: "1.1"
+    versionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 3
+    versionName = (project.findProperty("versionName") as? String) ?: "1.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

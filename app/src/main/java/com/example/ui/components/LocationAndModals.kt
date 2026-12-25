@@ -517,7 +517,7 @@ fun SettingsSheet(
                 Column {
                     Text("Settings", style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "Source: $sourceLabel",
+                        "v${BuildConfig.VERSION_NAME} • Source: $sourceLabel",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary
                     )

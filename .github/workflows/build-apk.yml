@@ -89,8 +89,8 @@ jobs:
         id: version
         run: |
           RUN_NUM="${{ github.run_number }}"
-          VERSION_CODE=$((100 + RUN_NUM))
-          VERSION_NAME="1.1.${RUN_NUM}"
+          VERSION_CODE=$((200 + RUN_NUM))
+          VERSION_NAME="1.2.${RUN_NUM}"
           echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
           echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
           echo "tag=v${VERSION_NAME}" >> "$GITHUB_OUTPUT"
