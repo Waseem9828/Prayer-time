@@ -35,7 +35,9 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -62,7 +65,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.R
+import com.example.data.AppUpdateChecker
 import com.example.data.PrayerCalculator
 import com.example.model.AlertSettings
 import com.example.model.AsrSchool
@@ -117,8 +122,11 @@ fun NamazDashboardScreen(
     onToggleKeepScreenOn: (Boolean) -> Unit,
     onSaveWallpaperTopOffset: (Int) -> Unit,
     onSetLiveWallpaper: () -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onDismissUpdate: () -> Unit,
     onClearMessage: () -> Unit
 ) {
+    val context = LocalContext.current
     val palette = LocalNamazPalette.current
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -746,6 +754,8 @@ fun NamazDashboardScreen(
             onToggleKeepScreenOn = onToggleKeepScreenOn,
             onSaveWallpaperTopOffset = onSaveWallpaperTopOffset,
             onSetLiveWallpaper = onSetLiveWallpaper,
+            onCheckForUpdates = onCheckForUpdates,
+            isCheckingUpdate = uiState.isCheckingUpdate,
             onToggleMasterAlerts = onToggleMasterAlerts,
             onDismiss = { showSettingsSheet = false }
         )
@@ -786,6 +796,46 @@ fun NamazDashboardScreen(
             onSaveDnd = onSaveDnd,
             onRequestNotificationPermission = onRequestNotificationPermission,
             onDismiss = { showAzanDndSheet = false }
+        )
+    }
+
+    uiState.availableUpdate?.let { update ->
+        AlertDialog(
+            onDismissRequest = onDismissUpdate,
+            title = { Text("Update Available (${update.latestTag})") },
+            text = {
+                Text(
+                    "Installed: v${BuildConfig.VERSION_NAME}\n" +
+                        "New Version: v${update.latestVersionName}\n\n" +
+                        "Tap Update Now to download and install directly without losing your saved Masjid or Jamaat settings."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        AppUpdateChecker.downloadAndInstallApk(context, update)
+                        onDismissUpdate()
+                    },
+                    modifier = Modifier.testTag("update_now_button")
+                ) {
+                    Text("Update Now")
+                }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(
+                        onClick = {
+                            AppUpdateChecker.openInBrowser(context, update.releasePageUrl)
+                            onDismissUpdate()
+                        }
+                    ) {
+                        Text("Browser")
+                    }
+                    TextButton(onClick = onDismissUpdate) {
+                        Text("Later")
+                    }
+                }
+            }
         )
     }
 }

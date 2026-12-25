@@ -3,10 +3,13 @@ package com.example.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.AppUpdateChecker
+import com.example.data.AppUpdateInfo
 import com.example.data.LocationProvider
 import com.example.data.PrayerCalculator
 import com.example.data.PrayerRepository
 import com.example.data.PreferencesRepository
+import com.example.data.UpdateCheckResult
 import com.example.model.ActivePrayerInfo
 import com.example.model.AlertSettings
 import com.example.model.AsrSchool
@@ -42,7 +45,9 @@ data class NamazUiState(
     val statusMessage: String? = null,
     val searchQuery: String = "",
     val searchResults: List<CitySearchResult> = emptyList(),
-    val isSearching: Boolean = false
+    val isSearching: Boolean = false,
+    val availableUpdate: AppUpdateInfo? = null,
+    val isCheckingUpdate: Boolean = false
 )
 
 class NamazViewModel(application: Application) : AndroidViewModel(application) {
@@ -61,6 +66,7 @@ class NamazViewModel(application: Application) : AndroidViewModel(application) {
     init {
         startClockTicker()
         observePreferences()
+        checkForUpdates(manual = false)
     }
 
     private fun startClockTicker() {
@@ -351,5 +357,39 @@ class NamazViewModel(application: Application) : AndroidViewModel(application) {
 
     fun saveShowRamadanBanner(show: Boolean) {
         viewModelScope.launch { prefsRepo.saveShowRamadanBanner(show) }
+    }
+
+    fun checkForUpdates(manual: Boolean) {
+        if (_uiState.value.isCheckingUpdate) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCheckingUpdate = true) }
+            when (val res = AppUpdateChecker.checkLatestRelease()) {
+                is UpdateCheckResult.Available -> {
+                    _uiState.update {
+                        it.copy(isCheckingUpdate = false, availableUpdate = res.info)
+                    }
+                }
+                is UpdateCheckResult.UpToDate -> {
+                    _uiState.update {
+                        it.copy(
+                            isCheckingUpdate = false,
+                            statusMessage = if (manual) "You're on the latest version (v${res.currentVersion})" else it.statusMessage
+                        )
+                    }
+                }
+                is UpdateCheckResult.Failed -> {
+                    _uiState.update {
+                        it.copy(
+                            isCheckingUpdate = false,
+                            statusMessage = if (manual) res.message else it.statusMessage
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _uiState.update { it.copy(availableUpdate = null) }
     }
 }

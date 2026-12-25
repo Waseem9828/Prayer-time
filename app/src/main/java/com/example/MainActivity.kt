@@ -161,6 +161,8 @@ class MainActivity : ComponentActivity() {
                     onSetLiveWallpaper = {
                         NamazLiveWallpaperService.launchLiveWallpaperPicker(context)
                     },
+                    onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
+                    onDismissUpdate = viewModel::dismissUpdateDialog,
                     onClearMessage = viewModel::clearStatusMessage
                 )
             }

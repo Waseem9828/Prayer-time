@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -75,6 +76,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.R
 import com.example.data.PrayerCalculator
 import com.example.model.AsrSchool
@@ -485,6 +487,8 @@ fun SettingsSheet(
     onToggleKeepScreenOn: (Boolean) -> Unit,
     onSaveWallpaperTopOffset: (Int) -> Unit,
     onSetLiveWallpaper: () -> Unit,
+    onCheckForUpdates: () -> Unit,
+    isCheckingUpdate: Boolean,
     onToggleMasterAlerts: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -535,6 +539,22 @@ fun SettingsSheet(
                 Icon(Icons.Default.Wallpaper, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Set as Real-Time Live Wallpaper")
+            }
+
+            OutlinedButton(
+                onClick = onCheckForUpdates,
+                enabled = !isCheckingUpdate,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("check_updates_button")
+            ) {
+                if (isCheckingUpdate) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(Icons.Default.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Check for Updates (v${BuildConfig.VERSION_NAME})")
             }
 
             Row(
